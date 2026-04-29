@@ -1,19 +1,19 @@
 #!/bin/bash
 
-# Log file location
 LOG_FILE="$HOME/system_monitor.log"
-
-# Timestamp
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 
-# CPU usage
-CPU_USAGE=$(top -bn1 | grep "Cpu(s)" | awk '{print $2 + $4}')
+CPU_USAGE=$(top -bn1 | awk '/Cpu\(s\)/ {print 100 - $8}')
+CPU_USAGE=$(printf "%.2f" "$CPU_USAGE")
 
-# Memory usage
-MEM_USAGE=$(free -m | awk 'NR==2{printf "%.2f", $3*100/$2 }')
+MEM_USAGE=$(free | awk '/Mem:/ {printf "%.2f", $3/$2 * 100}')
+DISK_USAGE=$(df / | awk 'NR==2 {print $5}')
 
-# Disk usage
-DISK_USAGE=$(df -h / | awk 'NR==2 {print $5}')
+MESSAGE="CPU: $CPU_USAGE% | Memory: $MEM_USAGE% | Disk: $DISK_USAGE"
 
-# Log output
-echo "[$TIMESTAMP] CPU: $CPU_USAGE% | Memory: $MEM_USAGE% | Disk: $DISK_USAGE" >> $LOG_FILE
+CPU_INT=${CPU_USAGE%.*}
+if [ "$CPU_INT" -gt 80 ]; then
+  MESSAGE="🚨 High CPU | $MESSAGE"
+fi
+
+echo "[$TIMESTAMP] $MESSAGE" >> "$LOG_FILE"
